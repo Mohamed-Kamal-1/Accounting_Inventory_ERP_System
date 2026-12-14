@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/auth/presentation/cubit/auth_state.dart';
 import '../../features/auth/presentation/view/login_screen.dart';
-import '../../features/auth/presentation/view/register_screen.dart';
 import '../../features/contacts/presentation/view/contacts_screen.dart';
 import '../../features/inventory/presentation/view/inventory_screen.dart';
 import '../../features/purchases/presentation/view/add_purchase_screen.dart';
@@ -51,26 +50,21 @@ class AppRouter {
         final authState = authCubit.state;
         final isGoingToLogin = state.matchedLocation == AppRoute.login;
         final isGoingToSplash = state.matchedLocation == AppRoute.splash;
-        // 💡 إضافة مسار التسجيل لكي نسمح للزوار بالوصول إليه
+
         final isGoingToRegister = state.matchedLocation == AppRoute.register;
 
         if (authState is AuthLoading) return null;
 
-        // حالة الزائر (غير مسجل الدخول)
         if (authState is AuthInitial || authState is AuthError) {
-          // اسمح له بالبقاء فقط إذا كان في الدخول، أو السبلاش، أو التسجيل
           if (!isGoingToLogin && !isGoingToSplash && !isGoingToRegister) {
-            return AppRoute.login; // اطرد أي محاولة اختراق لشاشات النظام
+            return AppRoute.login;
           }
-        }
-        // حالة المستخدم الموثق (مسجل الدخول بنجاح)
-        else if (authState is AuthSuccess) {
-          // إذا حاول الرجوع للخلف لصفحات الدخول أو التسجيل، امنعه ووجهه للوحة القيادة
+        } else if (authState is AuthSuccess) {
           if (isGoingToLogin || isGoingToSplash || isGoingToRegister) {
             return AppRoute.dashboard;
           }
         }
-        return null; // في أي حالة أخرى طبيعية، اسمح بالمرور
+        return null;
       },
       errorBuilder: (context, state) => Scaffold(
         body: Center(
@@ -95,10 +89,10 @@ class AppRouter {
           path: AppRoute.login,
           builder: (context, state) => const LoginScreen(),
         ),
-        GoRoute(
-          path: AppRoute.register,
-          builder: (context, state) => const RegisterScreen(),
-        ),
+        // GoRoute(
+        //   path: AppRoute.register,
+        //   builder: (context, state) => const RegisterScreen(),
+        // ),
         GoRoute(
           path: AppRoute.salesHistory,
           builder: (context, state) => const SalesHistoryScreen(),

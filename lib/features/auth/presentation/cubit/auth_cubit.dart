@@ -1,26 +1,22 @@
-import 'package:accounting_desktop/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
-import '../../domain/repositories/auth_repository.dart'; // تأكد من استيراد الـ Repository أو الـ UseCase المناسب
-import '../../domain/usecases/login_usecase.dart';
+import '../../domain/repositories/auth_repository.dart';
+
 import 'auth_state.dart';
 
 @lazySingleton
 class AuthCubit extends Cubit<AuthState> {
-  final LoginUseCase _loginUseCase;
-  final LogoutUseCase _logoutUseCase;
   final AuthRepository _authRepository;
 
-  AuthCubit(this._loginUseCase, this._authRepository, this._logoutUseCase)
-      : super(AuthInitial());
+  AuthCubit(this._authRepository) : super(AuthInitial());
 
   Future<void> login(String email, String password) async {
     emit(AuthLoading());
 
     final result =
-        await _loginUseCase(LoginParams(email: email, password: password));
+        await _authRepository.login(email: email, password: password);
 
     result.fold(
       onFailure: (failure) => emit(AuthError(failure.message)),
@@ -52,7 +48,6 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> register(String fullName, String email, String password) async {
     emit(AuthLoading());
 
-    // استدعاء المستودع مباشرة (أو استخدام RegisterUseCase إذا قمت بإنشائه)
     final result = await _authRepository.register(
       fullName: fullName,
       email: email,
@@ -66,13 +61,12 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> logOut() async {
-    emit(AuthLoading()); // إظهار حالة تحميل بسيطة أثناء الاتصال بالسيرفر
+    emit(AuthLoading());
     try {
-      // يمكنك استخدام _logoutUseCase() أو الـ repository مباشرة
       await _authRepository.logout();
-      emit(AuthInitial()); // 💡 إجبار التطبيق على العودة لحالة "غير مسجل"
+      emit(AuthInitial());
     } catch (e) {
-      emit(AuthInitial()); // حتى لو حدث خطأ في الشبكة، اخرجه من التطبيق للأمان
+      emit(AuthInitial());
     }
   }
 }

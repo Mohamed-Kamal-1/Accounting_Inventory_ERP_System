@@ -11,6 +11,8 @@ class InventoryStatsCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final totalProducts = products.length;
     final totalCategories = products.map((e) => e.categoryId).toSet().length;
+    final shortagesCount =
+        products.where((p) => p.currentQuantity <= p.minQty).length;
 
     return Row(
       children: [
@@ -20,12 +22,19 @@ class InventoryStatsCards extends StatelessWidget {
           icon: Icons.inventory_2,
           color: Colors.blue,
         ),
-        const SizedBox(width: 15),
+        const SizedBox(width: 12),
         StatCardWidget(
           title: 'الأقسام النشطة',
           value: totalCategories.toString(),
           icon: Icons.category,
           color: Colors.orange,
+        ),
+        const SizedBox(width: 12),
+        StatCardWidget(
+          title: 'نواقص المخزون',
+          value: shortagesCount.toString(),
+          icon: Icons.warning_amber_rounded,
+          color: shortagesCount > 0 ? Colors.red : Colors.green,
         ),
       ],
     );
@@ -61,19 +70,24 @@ class StatCardWidget extends StatelessWidget {
                 child: Icon(icon, color: color),
               ),
               const SizedBox(width: 15),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(color: Colors.grey, fontSize: 13),
-                  ),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -11,7 +11,6 @@ class InventoryRemoteDataSource {
 
   InventoryRemoteDataSource(this.supabaseClient);
 
-  @override
   Future<List<CategoryModel>> getCategories() async {
     try {
       final response = await supabaseClient
@@ -26,7 +25,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<void> addCategory(String name) async {
     try {
       await supabaseClient.from('categories').insert({'name': name});
@@ -36,7 +34,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<void> deleteCategory(String id) async {
     try {
       await supabaseClient.from('categories').delete().eq('id', id);
@@ -45,7 +42,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<List<ProductModel>> getProducts() async {
     try {
       // هنا نجلب بيانات الصنف وندمجها مع الـ View لمعرفة الرصيد الحالي
@@ -61,7 +57,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<void> addProduct(ProductModel product, int initialQuantity) async {
     try {
       // 1. إدخال الصنف الجديد وجلب الـ ID الخاص به
@@ -88,7 +83,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<void> updateProduct(ProductModel product) async {
     try {
       await supabaseClient
@@ -100,7 +94,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<void> deleteProduct(String id) async {
     try {
       await supabaseClient.from('products').delete().eq('id', id);
@@ -109,7 +102,6 @@ class InventoryRemoteDataSource {
     }
   }
 
-  @override
   Future<List<Map<String, dynamic>>> getCustodyTransactions(
       {String? salesmanId}) async {
     try {
@@ -119,18 +111,16 @@ class InventoryRemoteDataSource {
       if (salesmanId != null) {
         query = query.eq('contact_id', salesmanId);
       }
-      // نجلب فقط حركات العهدة (تحويل للمندوب، مبيعاته، مرتجعاته)
       final response = await query
           .inFilter('type', ['transfer_to_rep', 'sale', 'return_in']).order(
               'created_at',
               ascending: false);
-      return response as List<Map<String, dynamic>>;
+      return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       throw ServerException(message: 'فشل جلب حركات العهدة: ${e.toString()}');
     }
   }
 
-  @override
   Future<List<Map<String, dynamic>>> getSalesmanCurrentCustody(
       String salesmanId) async {
     try {
@@ -138,7 +128,7 @@ class InventoryRemoteDataSource {
           .from('salesman_current_custody')
           .select('*, products(name)')
           .eq('salesman_id', salesmanId);
-      return response as List<Map<String, dynamic>>;
+      return List<Map<String, dynamic>>.from(response);
     } catch (e) {
       throw ServerException(message: 'فشل جلب عهدة المندوب الحالية');
     }

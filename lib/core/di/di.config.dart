@@ -13,17 +13,11 @@ import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:supabase_flutter/supabase_flutter.dart' as _i454;
 
-import '../../features/all_data_service/data/models/account/all_accounts.dart'
-    as _i822;
-import '../../features/all_data_service/data/models/product_model.dart'
-    as _i515;
 import '../../features/auth/data/data_sources/auth_remote_datasource.dart'
     as _i586;
 import '../../features/auth/data/repositories/auth_repository_impl.dart'
     as _i153;
 import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
-import '../../features/auth/domain/usecases/login_usecase.dart' as _i188;
-import '../../features/auth/domain/usecases/logout_usecase.dart' as _i48;
 import '../../features/auth/presentation/cubit/auth_cubit.dart' as _i117;
 import '../../features/contacts/data/datasources/contacts_remote_data_source.dart'
     as _i936;
@@ -54,8 +48,6 @@ import '../../features/inventory/presentation/bloc/inventory_bloc.dart'
     as _i690;
 import '../../features/inventory/presentation/cubit/custody_cubit.dart'
     as _i115;
-import '../../features/inventory/presentation/view_model/cubit/inventory_cubit.dart'
-    as _i232;
 import '../../features/purchases/data/datasources/purchases_remote_datasource.dart'
     as _i212;
 import '../../features/purchases/data/repositories_implementation/purchases_repository_impl.dart'
@@ -120,8 +112,6 @@ extension GetItInjectableX on _i174.GetIt {
       environmentFilter,
     );
     final registerModule = _$RegisterModule();
-    gh.singleton<_i822.AccountService>(() => _i822.AccountService());
-    gh.singleton<_i515.ProductService>(() => _i515.ProductService());
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
     gh.factory<_i1019.SalesRemoteDataSource>(
         () => _i1019.SalesRemoteDataSourceImpl(gh<_i454.SupabaseClient>()));
@@ -150,20 +140,11 @@ extension GetItInjectableX on _i174.GetIt {
         _i418.TreasuryRepositoryImpl(gh<_i121.TreasuryRemoteDataSource>()));
     gh.singleton<_i959.ReportsRepository>(
         () => _i471.ReportsRepositoryImpl(gh<_i991.ReportsRemoteDataSource>()));
-    gh.factory<_i232.InventoryCubit>(
-        () => _i232.InventoryCubit(gh<_i515.ProductService>()));
+    gh.lazySingleton<_i117.AuthCubit>(
+        () => _i117.AuthCubit(gh<_i787.AuthRepository>()));
     gh.singleton<_i149.PurchasesHistoryRepository>(() =>
         _i126.PurchasesHistoryRepositoryImpl(
             gh<_i1050.PurchasesHistoryRemoteDataSource>()));
-    gh.factory<_i188.LoginUseCase>(
-        () => _i188.LoginUseCase(gh<_i787.AuthRepository>()));
-    gh.factory<_i48.LogoutUseCase>(
-        () => _i48.LogoutUseCase(gh<_i787.AuthRepository>()));
-    gh.lazySingleton<_i117.AuthCubit>(() => _i117.AuthCubit(
-          gh<_i188.LoginUseCase>(),
-          gh<_i787.AuthRepository>(),
-          gh<_i48.LogoutUseCase>(),
-        ));
     gh.factory<_i909.ContactsRepository>(() =>
         _i663.ContactsRepositoryImpl(gh<_i936.ContactsRemoteDataSourceImpl>()));
     gh.factory<_i1054.PurchasesCubit>(

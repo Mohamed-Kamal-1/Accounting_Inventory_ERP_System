@@ -1,6 +1,4 @@
-
-
-import '../../../all_data_service/data/models/product_model.dart';
+import '../../../inventory/data/models/product_model.dart';
 
 class InvoiceModel {
   final String id;
@@ -25,27 +23,27 @@ class InvoiceModel {
 
   // تحويل الفاتورة لـ Map عشان تتخزن JSON
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'customerName': customerName,
-    'repName': repName,
-    'phone': phone,
-    'date': date,
-    'items': items.map((item) => item.toJson()).toList(),
-    'total': total,
-    'isReturn': isReturn,
-  };
+        'id': id,
+        'customerName': customerName,
+        'repName': repName,
+        'phone': phone,
+        'date': date,
+        'items': items.map((item) => item.toJson()).toList(),
+        'total': total,
+        'isReturn': isReturn,
+      };
 
   // استرجاع الفاتورة من JSON
   factory InvoiceModel.fromJson(Map<String, dynamic> json) => InvoiceModel(
-    id: json['id'],
-    customerName: json['customerName'],
-    repName: json['repName'],
-    phone: json['phone'],
-    date: json['date'],
-    items: (json['items'] as List)
-        .map((item) => ProductModel.fromJson(item))
-        .toList(),
-    total: json['total'],
-    isReturn: json['isReturn'] ?? false,
-  );
+        id: json['id'],
+        customerName: json['customerName'],
+        repName: json['repName'],
+        phone: json['phone'],
+        date: json['date'],
+        items: (json['items'] as List)
+            .map((item) => ProductModel.fromJson(item))
+            .toList(),
+        total: json['total'],
+        isReturn: json['isReturn'] ?? false,
+      );
 }

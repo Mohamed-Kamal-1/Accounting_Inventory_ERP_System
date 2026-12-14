@@ -68,3 +68,11 @@ class FilterByCategoryEvent extends InventoryEvent {
   @override
   List<Object?> get props => [categoryId];
 }
+
+class ToggleShortagesFilterEvent extends InventoryEvent {
+  final bool showShortagesOnly;
+  const ToggleShortagesFilterEvent(this.showShortagesOnly);
+
+  @override
+  List<Object?> get props => [showShortagesOnly];
+}

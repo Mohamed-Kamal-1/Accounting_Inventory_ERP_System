@@ -148,23 +148,23 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
                           style: TextStyle(
                               fontSize: 18, fontWeight: FontWeight.bold)),
                     ),
-
-                  const SizedBox(height: 24),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('ليس لديك حساب؟',
-                          style: TextStyle(color: Colors.grey)),
-                      TextButton(
-                        onPressed: () => context.push(AppRoute.register),
-                        child: const Text('إنشاء حساب جديد',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blueAccent)),
-                      )
-                    ],
-                  )
+                  //
+                  // const SizedBox(height: 24),
+                  //
+                  // Row(
+                  //   mainAxisAlignment: MainAxisAlignment.center,
+                  //   children: [
+                  //     const Text('ليس لديك حساب؟',
+                  //         style: TextStyle(color: Colors.grey)),
+                  //     TextButton(
+                  //       onPressed: () => context.push(AppRoute.register),
+                  //       child: const Text('إنشاء حساب جديد',
+                  //           style: TextStyle(
+                  //               fontWeight: FontWeight.bold,
+                  //               color: Colors.blueAccent)),
+                  //     )
+                  //   ],
+                  // )
                 ],
               );
             },
