@@ -5,95 +5,215 @@ import '../../domain/entities/product_entity.dart';
 
 class ProductFormDialog extends StatefulWidget {
   final List<CategoryEntity> categories;
-  final Function(ProductEntity prod, int initialQty) onSave;
+  final ProductEntity? productToEdit;
+  final void Function(ProductEntity prod, int initialQty) onSave;
 
-  const ProductFormDialog(
-      {super.key, required this.categories, required this.onSave});
+  const ProductFormDialog({
+    super.key,
+    required this.categories,
+    this.productToEdit,
+    required this.onSave,
+  });
 
   @override
   State<ProductFormDialog> createState() => _ProductFormDialogState();
 }
 
 class _ProductFormDialogState extends State<ProductFormDialog> {
-  final nameController = TextEditingController();
-  final purchasePriceController = TextEditingController();
-  final salePriceController = TextEditingController();
-  final qtyController = TextEditingController(text: '1');
-  String? selectedCategoryId;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _purchasePriceController;
+  late final TextEditingController _salePriceController;
+  late final TextEditingController _surveyPriceController;
+  late final TextEditingController _qtyController;
+  late final TextEditingController _minQtyController;
+
+  String? _selectedCategoryId;
+  late bool _showToSurvey;
+
+  bool get _isEdit => widget.productToEdit != null;
 
   @override
   void initState() {
     super.initState();
-    if (widget.categories.isNotEmpty) {
-      selectedCategoryId = widget.categories.first.id;
+    final p = widget.productToEdit;
+    _nameController = TextEditingController(text: p?.name ?? '');
+    _purchasePriceController =
+        TextEditingController(text: p != null ? '${p.purchasePrice}' : '');
+    _salePriceController =
+        TextEditingController(text: p != null ? '${p.salePrice}' : '');
+    _surveyPriceController =
+        TextEditingController(text: p != null ? '${p.surveyPrice}' : '0');
+    _qtyController = TextEditingController(text: '0');
+    _minQtyController =
+        TextEditingController(text: p != null ? '${p.minQty}' : '5');
+    _showToSurvey = p?.showToSurvey ?? false;
+
+    if (p != null && widget.categories.any((c) => c.id == p.categoryId)) {
+      _selectedCategoryId = p.categoryId;
+    } else if (widget.categories.isNotEmpty) {
+      _selectedCategoryId = widget.categories.first.id;
     }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _purchasePriceController.dispose();
+    _salePriceController.dispose();
+    _surveyPriceController.dispose();
+    _qtyController.dispose();
+    _minQtyController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate() || _selectedCategoryId == null) {
+      return;
+    }
+
+    final prod = ProductEntity(
+      id: widget.productToEdit?.id ?? '',
+      categoryId: _selectedCategoryId!,
+      name: _nameController.text.trim(),
+      purchasePrice:
+          double.tryParse(_purchasePriceController.text.trim()) ?? 0.0,
+      salePrice: double.tryParse(_salePriceController.text.trim()) ?? 0.0,
+      surveyPrice: _showToSurvey
+          ? (double.tryParse(_surveyPriceController.text.trim()) ?? 0.0)
+          : 0.0,
+      minQty: int.tryParse(_minQtyController.text.trim()) ?? 5,
+      showToSurvey: _showToSurvey,
+      currentQuantity: widget.productToEdit?.currentQuantity ?? 0,
+    );
+
+    final initialQty =
+        _isEdit ? 0 : (int.tryParse(_qtyController.text.trim()) ?? 0);
+    widget.onSave(prod, initialQty);
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('➕ إضافة صنف جديد للمخزن'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: 'اسم الصنف')),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: selectedCategoryId,
-              items: widget.categories
-                  .map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
-                  .toList(),
-              onChanged: (val) => setState(() => selectedCategoryId = val),
-              decoration: const InputDecoration(labelText: 'القسم'),
+      title: Text(_isEdit ? 'تعديل بيانات الصنف' : 'إضافة صنف جديد للمخزن'),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(labelText: 'اسم الصنف'),
+                  validator: (val) => (val == null || val.trim().isEmpty)
+                      ? 'يرجى إدخال اسم الصنف'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: _selectedCategoryId,
+                  items: widget.categories
+                      .map((c) =>
+                          DropdownMenuItem(value: c.id, child: Text(c.name)))
+                      .toList(),
+                  onChanged: (val) => setState(() => _selectedCategoryId = val),
+                  decoration: const InputDecoration(labelText: 'القسم'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _purchasePriceController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration:
+                            const InputDecoration(labelText: 'سعر الشراء'),
+                        validator: (val) =>
+                            (double.tryParse(val?.trim() ?? '') ?? -1) < 0
+                                ? 'سعر غير صالح'
+                                : null,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _salePriceController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration:
+                            const InputDecoration(labelText: 'سعر البيع'),
+                        validator: (val) =>
+                            (double.tryParse(val?.trim() ?? '') ?? -1) < 0
+                                ? 'سعر غير صالح'
+                                : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (!_isEdit) ...[
+                      Expanded(
+                        child: TextFormField(
+                          controller: _qtyController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'الرصيد الافتتاحي'),
+                          validator: (val) =>
+                              (int.tryParse(val?.trim() ?? '') ?? -1) < 0
+                                  ? 'قيمة غير صالحة'
+                                  : null,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: TextFormField(
+                        controller: _minQtyController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: 'حد الطلب (التنبيه)'),
+                        validator: (val) =>
+                            (int.tryParse(val?.trim() ?? '') ?? -1) < 0
+                                ? 'قيمة غير صالحة'
+                                : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('إظهار للمعاين'),
+                  value: _showToSurvey,
+                  onChanged: (val) => setState(() => _showToSurvey = val),
+                ),
+                if (_showToSurvey)
+                  TextFormField(
+                    controller: _surveyPriceController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration:
+                        const InputDecoration(labelText: 'سعر المعاينة'),
+                  ),
+              ],
             ),
-            const SizedBox(height: 10),
-            TextField(
-                controller: purchasePriceController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'سعر الشراء')),
-            const SizedBox(height: 10),
-            TextField(
-                controller: salePriceController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'سعر البيع')),
-            const SizedBox(height: 10),
-            TextField(
-                controller: qtyController,
-                keyboardType: TextInputType.number,
-                decoration:
-                    const InputDecoration(labelText: 'الرصيد الافتتاحي')),
-          ],
+          ),
         ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
         ElevatedButton(
-          onPressed: () {
-            if (nameController.text.isEmpty || selectedCategoryId == null)
-              return;
-
-            final prod = ProductEntity(
-              id: DateTime.now().millisecondsSinceEpoch.toString(),
-              categoryId: selectedCategoryId!,
-              name: nameController.text,
-              purchasePrice:
-                  double.tryParse(purchasePriceController.text) ?? 0.0,
-              salePrice: double.tryParse(salePriceController.text) ?? 0.0,
-              surveyPrice: 0.0,
-              minQty: 1,
-              showToSurvey: true,
-            );
-
-            widget.onSave(prod, int.tryParse(qtyController.text) ?? 1);
-            Navigator.pop(context);
-          },
-          child: const Text('حفظ الصنف'),
+          onPressed: _submit,
+          child: Text(_isEdit ? 'حفظ التعديلات' : 'حفظ الصنف'),
         ),
       ],
     );

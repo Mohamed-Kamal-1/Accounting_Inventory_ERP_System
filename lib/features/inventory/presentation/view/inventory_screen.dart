@@ -30,20 +30,43 @@ class InventoryScreen extends StatelessWidget {
             if (state is InventoryActionSuccess) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                    content: Text('✅ ${state.message}'),
-                    backgroundColor: Colors.green),
+                  content: Text(state.message),
+                  backgroundColor: Colors.green,
+                ),
               );
             } else if (state is InventoryError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                    content: Text('❌ ${state.message}'),
-                    backgroundColor: Colors.red),
+                  content: Text(state.message),
+                  backgroundColor: Colors.red,
+                ),
               );
             }
           },
+          buildWhen: (previous, current) => current is! InventoryActionSuccess,
           builder: (context, state) {
             if (state is InventoryLoading) {
               return const Center(child: CircularProgressIndicator());
+            } else if (state is InventoryError) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline,
+                        color: Colors.red, size: 48),
+                    const SizedBox(height: 12),
+                    Text(state.message, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => context
+                          .read<InventoryBloc>()
+                          .add(LoadInventoryEvent()),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('إعادة المحاولة'),
+                    ),
+                  ],
+                ),
+              );
             } else if (state is InventoryLoaded) {
               return Padding(
                 padding: EdgeInsets.all(isMobile ? 12.0 : 20.0),
@@ -58,60 +81,70 @@ class InventoryScreen extends StatelessWidget {
                       children: [
                         if (!isMobile)
                           const Text(
-                            '📦 إدارة المخزن والمستودعات',
+                            'إدارة المخزن والمستودعات',
                             style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF2C3E50)),
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2C3E50),
+                            ),
                           ),
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,
                           children: [
-                            Builder(builder: (context) {
-                              final authState = context.read<AuthCubit>().state;
-                              bool isAdmin = false;
+                            Builder(
+                              builder: (context) {
+                                final authState =
+                                    context.read<AuthCubit>().state;
+                                bool isAdmin = false;
 
-                              if (authState is AuthSuccess) {
-                                isAdmin = authState.user.role == 'admin';
-                              }
+                                if (authState is AuthSuccess) {
+                                  isAdmin = authState.user.role == 'admin';
+                                }
 
-                              if (!isAdmin) return const SizedBox.shrink();
+                                if (!isAdmin) return const SizedBox.shrink();
 
-                              return OutlinedButton.icon(
-                                icon: const Icon(Icons.category, size: 18),
-                                label: const Text('إدارة الأقسام'),
-                                onPressed: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (ctx) => CategoryManagementDialog(
-                                        bloc: context.read<InventoryBloc>()),
-                                  );
-                                },
-                              );
-                            }),
+                                return OutlinedButton.icon(
+                                  icon: const Icon(Icons.category, size: 18),
+                                  label: const Text('إدارة الأقسام'),
+                                  onPressed: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (ctx) =>
+                                          CategoryManagementDialog(
+                                        bloc: context.read<InventoryBloc>(),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF2ECC71)),
+                                backgroundColor: const Color(0xFF2ECC71),
+                              ),
                               icon: const Icon(Icons.add,
                                   color: Colors.white, size: 18),
-                              label: const Text('إضافة صنف جديد',
-                                  style: TextStyle(color: Colors.white)),
+                              label: const Text(
+                                'إضافة صنف جديد',
+                                style: TextStyle(color: Colors.white),
+                              ),
                               onPressed: () {
                                 if (state.categories.isEmpty) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                        content:
-                                            Text('⚠️ يرجى إضافة قسم أولاً')),
+                                      content: Text('يرجى إضافة قسم أولاً'),
+                                    ),
                                   );
                                   return;
                                 }
+                                final bloc = context.read<InventoryBloc>();
                                 showDialog(
                                   context: context,
                                   builder: (ctx) => ProductFormDialog(
                                     categories: state.categories,
                                     onSave: (prod, initialQty) {
-                                      context.read<InventoryBloc>().add(
+                                      bloc.add(
                                           AddProductEvent(prod, initialQty));
                                     },
                                   ),

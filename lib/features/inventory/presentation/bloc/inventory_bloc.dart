@@ -34,13 +34,20 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     on<DeleteProductEvent>(_onDeleteProduct);
     on<SearchProductsEvent>(_onSearchProducts);
     on<FilterByCategoryEvent>(_onFilterByCategory);
+    on<ToggleShortagesFilterEvent>(_onToggleShortagesFilter);
   }
 
   Future<void> _onLoadInventory(
       LoadInventoryEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
-    final catResult = await _getCategoriesUseCase();
-    final prodResult = await _getProductsUseCase();
+    final prevState = state;
+    if (prevState is! InventoryLoaded) {
+      emit(InventoryLoading());
+    }
+
+    final catFuture = _getCategoriesUseCase();
+    final prodFuture = _getProductsUseCase();
+    final catResult = await catFuture;
+    final prodResult = await prodFuture;
 
     catResult.fold(
       onFailure: (failure) => emit(InventoryError(failure.message)),
@@ -48,11 +55,22 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
         prodResult.fold(
           onFailure: (failure) => emit(InventoryError(failure.message)),
           onSuccess: (products) {
-            emit(InventoryLoaded(
+            final baseState = InventoryLoaded(
               allProducts: products,
               filteredProducts: products,
               categories: categories,
-            ));
+              searchQuery:
+                  prevState is InventoryLoaded ? prevState.searchQuery : '',
+              showShortagesOnly: prevState is InventoryLoaded
+                  ? prevState.showShortagesOnly
+                  : false,
+              selectedCategoryId: (prevState is InventoryLoaded &&
+                      categories
+                          .any((c) => c.id == prevState.selectedCategoryId))
+                  ? prevState.selectedCategoryId
+                  : 'all',
+            );
+            emit(baseState.copyWith(filteredProducts: _filterList(baseState)));
           },
         );
       },
@@ -61,10 +79,13 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   Future<void> _onAddCategory(
       AddCategoryEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
+    final prevState = state;
     final result = await _addCategoryUseCase(event.name);
     result.fold(
-      onFailure: (failure) => emit(InventoryError(failure.message)),
+      onFailure: (failure) {
+        emit(InventoryError(failure.message));
+        if (prevState is InventoryLoaded) emit(prevState);
+      },
       onSuccess: (_) {
         emit(const InventoryActionSuccess('تمت إضافة القسم بنجاح'));
         add(LoadInventoryEvent());
@@ -74,10 +95,13 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   Future<void> _onDeleteCategory(
       DeleteCategoryEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
+    final prevState = state;
     final result = await _deleteCategoryUseCase(event.id);
     result.fold(
-      onFailure: (failure) => emit(InventoryError(failure.message)),
+      onFailure: (failure) {
+        emit(InventoryError(failure.message));
+        if (prevState is InventoryLoaded) emit(prevState);
+      },
       onSuccess: (_) {
         emit(const InventoryActionSuccess('تم حذف القسم بنجاح'));
         add(LoadInventoryEvent());
@@ -87,11 +111,14 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   Future<void> _onAddProduct(
       AddProductEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
+    final prevState = state;
     final result =
         await _addProductUseCase(event.product, event.initialQuantity);
     result.fold(
-      onFailure: (failure) => emit(InventoryError(failure.message)),
+      onFailure: (failure) {
+        emit(InventoryError(failure.message));
+        if (prevState is InventoryLoaded) emit(prevState);
+      },
       onSuccess: (_) {
         emit(const InventoryActionSuccess(
             'تم حفظ الصنف الجديد ورصيده الافتتاحي'));
@@ -102,10 +129,13 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   Future<void> _onUpdateProduct(
       UpdateProductEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
+    final prevState = state;
     final result = await _updateProductUseCase(event.product);
     result.fold(
-      onFailure: (failure) => emit(InventoryError(failure.message)),
+      onFailure: (failure) {
+        emit(InventoryError(failure.message));
+        if (prevState is InventoryLoaded) emit(prevState);
+      },
       onSuccess: (_) {
         emit(const InventoryActionSuccess('تم تحديث بيانات الصنف بنجاح'));
         add(LoadInventoryEvent());
@@ -115,10 +145,13 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   Future<void> _onDeleteProduct(
       DeleteProductEvent event, Emitter<InventoryState> emit) async {
-    emit(InventoryLoading());
+    final prevState = state;
     final result = await _deleteProductUseCase(event.id);
     result.fold(
-      onFailure: (failure) => emit(InventoryError(failure.message)),
+      onFailure: (failure) {
+        emit(InventoryError(failure.message));
+        if (prevState is InventoryLoaded) emit(prevState);
+      },
       onSuccess: (_) {
         emit(const InventoryActionSuccess('تم حذف الصنف نهائياً'));
         add(LoadInventoryEvent());
@@ -145,15 +178,27 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     }
   }
 
+  void _onToggleShortagesFilter(
+      ToggleShortagesFilterEvent event, Emitter<InventoryState> emit) {
+    if (state is InventoryLoaded) {
+      final currentState = state as InventoryLoaded;
+      final updatedState =
+          currentState.copyWith(showShortagesOnly: event.showShortagesOnly);
+      emit(updatedState.copyWith(filteredProducts: _filterList(updatedState)));
+    }
+  }
+
   List<ProductEntity> _filterList(InventoryLoaded state) {
+    final query = state.searchQuery.trim().toLowerCase();
     return state.allProducts.where((product) {
       final matchesCategory = state.selectedCategoryId == 'all' ||
           product.categoryId == state.selectedCategoryId;
-      final matchesSearch = product.name
-              .toLowerCase()
-              .contains(state.searchQuery.toLowerCase()) ||
-          product.id.toLowerCase().contains(state.searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
+      final matchesSearch = query.isEmpty ||
+          product.name.toLowerCase().contains(query) ||
+          product.id.toLowerCase().contains(query);
+      final matchesShortage =
+          !state.showShortagesOnly || product.currentQuantity <= product.minQty;
+      return matchesCategory && matchesSearch && matchesShortage;
     }).toList();
   }
 }

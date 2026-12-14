@@ -32,6 +32,12 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
   }
 
   @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) =>
@@ -43,9 +49,13 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
             controller: _tabController,
             tabs: const [
               Tab(
-                  text: 'العهدة الحالية بالسيارة',
-                  icon: Icon(Icons.local_shipping)),
-              Tab(text: 'سجل حركات العهدة', icon: Icon(Icons.history)),
+                text: 'العهدة الحالية بالسيارة',
+                icon: Icon(Icons.local_shipping),
+              ),
+              Tab(
+                text: 'سجل حركات العهدة',
+                icon: Icon(Icons.history),
+              ),
             ],
           ),
         ),
@@ -55,8 +65,11 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
               return const Center(child: CircularProgressIndicator());
             } else if (state is CustodyError) {
               return Center(
-                  child: Text(state.message,
-                      style: const TextStyle(color: Colors.red)));
+                child: Text(
+                  state.message,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              );
             } else if (state is CustodyLoaded) {
               return TabBarView(
                 controller: _tabController,
@@ -76,7 +89,8 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
   Widget _buildCurrentCustodyTab(List<SalesmanCustodyEntity> custody) {
     if (custody.isEmpty) {
       return const Center(
-          child: Text('السيارة فارغة حالياً. لا توجد عهدة مسجلة.'));
+        child: Text('السيارة فارغة حالياً. لا توجد عهدة مسجلة.'),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -86,14 +100,17 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
         return Card(
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.inventory_2)),
-            title: Text(item.productName,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              item.productName,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             trailing: Text(
               '${item.currentQty} قطعة',
               style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
             ),
           ),
         );
@@ -110,15 +127,18 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
       itemCount: txs.length,
       itemBuilder: (context, index) {
         final tx = txs[index];
-        final isWithdraw = tx.type == 'transfer_to_rep';
+        final (String label, IconData icon, Color color) = switch (tx.type) {
+          'transfer_to_rep' => ('سحب عهدة', Icons.arrow_downward, Colors.blue),
+          'sale' => ('مبيعات من العهدة', Icons.point_of_sale, Colors.orange),
+          'return_in' => ('مرتجع للمخزن', Icons.arrow_upward, Colors.green),
+          _ => (tx.type, Icons.swap_horiz, Colors.grey),
+        };
+
         return Card(
           child: ListTile(
-            leading: Icon(
-              isWithdraw ? Icons.arrow_downward : Icons.arrow_upward,
-              color: isWithdraw ? Colors.red : Colors.green,
-            ),
+            leading: Icon(icon, color: color),
             title: Text(tx.productName),
-            subtitle: Text(isWithdraw ? 'سحب عهدة' : 'مرتجع للعهدة'),
+            subtitle: Text(label),
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -127,7 +147,7 @@ class _SalesmanCustodyScreenState extends State<SalesmanCustodyScreen>
                   '${tx.quantity.abs()} قطعة',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: isWithdraw ? Colors.red : Colors.green,
+                    color: color,
                     fontSize: 16,
                   ),
                 ),

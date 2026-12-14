@@ -20,6 +20,7 @@ class InventoryLoaded extends InventoryState {
   final List<CategoryEntity> categories;
   final String selectedCategoryId;
   final String searchQuery;
+  final bool showShortagesOnly;
 
   const InventoryLoaded({
     required this.allProducts,
@@ -27,6 +28,7 @@ class InventoryLoaded extends InventoryState {
     required this.categories,
     this.selectedCategoryId = 'all',
     this.searchQuery = '',
+    this.showShortagesOnly = false,
   });
 
   InventoryLoaded copyWith({
@@ -35,6 +37,7 @@ class InventoryLoaded extends InventoryState {
     List<CategoryEntity>? categories,
     String? selectedCategoryId,
     String? searchQuery,
+    bool? showShortagesOnly,
   }) {
     return InventoryLoaded(
       allProducts: allProducts ?? this.allProducts,
@@ -42,6 +45,7 @@ class InventoryLoaded extends InventoryState {
       categories: categories ?? this.categories,
       selectedCategoryId: selectedCategoryId ?? this.selectedCategoryId,
       searchQuery: searchQuery ?? this.searchQuery,
+      showShortagesOnly: showShortagesOnly ?? this.showShortagesOnly,
     );
   }
 
@@ -51,7 +55,8 @@ class InventoryLoaded extends InventoryState {
         filteredProducts,
         categories,
         selectedCategoryId,
-        searchQuery
+        searchQuery,
+        showShortagesOnly,
       ];
 }
 
